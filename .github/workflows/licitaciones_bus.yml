@@ -1,0 +1,68 @@
+name: Licitaciones bus PLACSP
+
+on:
+  workflow_dispatch:
+    inputs:
+      top_n:
+        description: "Cuántas licitaciones enviar (top por importe)"
+        default: "10"
+      modo_prueba:
+        description: "true = solo imprimir en el log, no enviar a Telegram"
+        type: boolean
+        default: false
+      forzar_envio:
+        description: "true = ignorar deduplicación y mostrar el top actual aunque ya se enviara"
+        type: boolean
+        default: false
+  schedule:
+    # Lunes 07:00 UTC = 08:00 CET (invierno) / 09:00 CEST (verano) en Madrid.
+    # GitHub Actions cron siempre va en UTC.
+    - cron: "0 7 * * 1"
+
+permissions:
+  contents: write   # para commitear state/seen.json (deduplicación)
+
+concurrency:
+  group: licitaciones-bus
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ejecutar radar
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TOP_N: ${{ inputs.top_n || '10' }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.modo_prueba }}" = "true" ]; then ARGS="$ARGS --modo-prueba"; fi
+          if [ "${{ inputs.forzar_envio }}" = "true" ]; then ARGS="$ARGS --forzar-envio"; fi
+          python3 scripts/filtrar_licitaciones.py $ARGS --salida-json top.json
+
+      - name: Guardar estado de deduplicación
+        if: ${{ inputs.modo_prueba != true }}
+        run: |
+          if git diff --quiet -- state/seen.json; then
+            echo "Sin cambios de estado"
+          else
+            git config user.name "placsp-bus-radar[bot]"
+            git config user.email "actions@github.com"
+            git add state/seen.json
+            git commit -m "state: IDs ya enviados $(date -u +%F)"
+            git push
+          fi
+
+      - name: Artefacto top.json (base Fase 2)
+        uses: actions/upload-artifact@v4
+        with:
+          name: top-licitaciones
+          path: top.json
+          if-no-files-found: ignore
