@@ -45,6 +45,8 @@ Tests: `python3 tests/test_filtro.py`.
 
 Plantilla para convertir el top en contenido semanal contrastado:
 [`docs/plantilla-editorial-semanal.md`](docs/plantilla-editorial-semanal.md).
+Explicación en claro de formatos y códigos (Atom/XML/CODICE, CPV, JSON,
+cron, Secrets): [`docs/como-funciona.md`](docs/como-funciona.md).
 
 ## Configurar Secrets (una sola vez)
 
