@@ -34,6 +34,18 @@ de viajeros · `60140000` transporte no regular de viajeros ·
 `60172000` alquiler de autobuses/autocares con conductor (muy usados en
 contratos municipales y escolares). Solo estado `PUB` (publicada/en plazo).
 
+### Anti-ruido
+
+El top principal exige **CPV de autobús como CPV principal** del proyecto.
+Si el bus solo aparece como CPV adicional, se excluye. Si aparece en un
+lote dentro de un contrato mixto, va a una sección separada «Revisar»
+(máx. 3), porque el importe total no es solo autobús. Cada ficha muestra
+categoría, valor estimado y, cuando difiere, presupuesto base sin IVA.
+Tests: `python3 tests/test_filtro.py`.
+
+Plantilla para convertir el top en contenido semanal contrastado:
+[`docs/plantilla-editorial-semanal.md`](docs/plantilla-editorial-semanal.md).
+
 ## Configurar Secrets (una sola vez)
 
 En GitHub: repo → **Settings → Secrets and variables → Actions → New repository secret**
